@@ -5,12 +5,13 @@ A production-ready AI agent that automatically triages customer support tickets 
 ## 🎯 Features
 
 - **OpenAI Function-Calling**: Uses GPT-4o-mini with proper tool/function calling patterns
+- **Multi-Message Conversation Analysis**: Processes entire conversation threads to detect escalation patterns and urgency changes over time
 - **Smart Tool Usage**: Automatically calls 2-3 tools per ticket (KB search, customer history, system status)
-- **Urgency Classification**: critical/high/medium/low based on business impact, customer tier, and deadlines
+- **Urgency Classification**: critical/high/medium/low based on business impact, customer tier, deadlines, and conversation escalation
 - **Team Routing**: Routes to billing, infrastructure, product, security, or support teams
-- **Sentiment Analysis**: Detects angry, frustrated, neutral, or happy customer sentiment
+- **Sentiment Analysis**: Detects angry, frustrated, neutral, or happy customer sentiment across conversation history
 - **Safety Overrides**: Enterprise + infrastructure issues automatically escalate to critical
-- **Fully Tested**: 30+ pytest tests validating structure, enums, and golden label classifications
+- **Fully Tested**: 25+ pytest tests validating structure, enums, and golden label classifications
 
 ## 📁 Project Structure
 
@@ -18,13 +19,16 @@ A production-ready AI agent that automatically triages customer support tickets 
 AI Agent OOCA/
 ├── agent.py                 # Main orchestration engine with OpenAI function-calling
 ├── tools.py                 # Tool implementations (KB search, customer history, system status)
-├── system_prompt.txt        # Detailed system prompt with rules and workflow
+├── system_prompt.txt        # Detailed system prompt with conversation analysis rules
 ├── knowledge_base.json      # Mock KB data (6 articles)
-├── sample_tickets.json      # 3 test tickets (t1, t2, t3)
+├── sample_tickets.json      # 3 test tickets with multi-message conversations
 ├── requirements.txt         # Python dependencies
-├── test_agent.py            # Pytest test suite (30+ tests)
-├── .env                     # Environment variables (OPENAI_API_KEY)
-└── README.md                # This file
+├── test_agent.py            # Pytest test suite (25 tests)
+├── .env                     # Environment variables (OPENAI_API_KEY - create this!)
+├── .gitignore               # Git ignore patterns
+├── README.md                # This file
+├── TOOL_DEFINITIONS.md      # OpenAI function schemas and implementation details
+└── PRODUCTION_BRIEF.md      # Architecture decisions and production evaluation
 ```
 
 ## 🚀 Installation
@@ -92,17 +96,24 @@ python agent.py
 ======================================================================
 Processing Ticket: t1
 ======================================================================
-Customer: cust_ent_123
-Subject: URGENT: Multiple pending charges on enterprise account
-Region: USA
+Customer: cust_free_001
+Plan: Free
+Region: Global
+Messages: 4 messages over 3 hours
+
+[Conversation Thread]
+  [3 hours ago] My payment failed when I tried to upgrade to Pro. Can you check what's wrong?
+  [2 hours ago] I tried again with a different card. Now I see TWO pending charges...
+  [1 hour ago] Okay this is getting ridiculous. Just checked my bank app - I have THREE charges...
+  [just now] HELLO?? Is anyone there??? I need this fixed NOW. Presentation in 2 hours...
 
 [Iteration 1] Calling OpenAI API...
-[Tools] Model requested 2 tool call(s)
-  → Calling check_customer_history with args: {'customer_id': 'cust_ent_123'}
+[Tools] Model requested 3 tool call(s)
+  → Calling check_customer_history with args: {'customer_id': 'cust_free_001'}
   ← Result: {
-      "customer_id": "cust_ent_123",
-      "plan": "enterprise",
-      "billing_issues": ["multiple_pending_charges", "duplicate_invoice"],
+      "customer_id": "cust_free_001",
+      "plan": "free",
+      "billing_issues": ["multiple_pending_charges", "failed_upgrade"],
       ...
     }
   → Calling search_knowledge_base with args: {'query': 'pending charges billing'}
@@ -110,17 +121,20 @@ Region: USA
       {"id": "kb-002", "title": "Pending Charges Issue", "score": 1.0},
       ...
     ]
+  → Calling search_knowledge_base with args: {'query': 'upgrade failed payment'}
+  ← Result: [...]
 
 [Iteration 2] Calling OpenAI API...
 [Final Response] Model completed analysis
-[Tools Called] Total: 2
+[Tools Called] Total: 3
 
 [Result Summary]
-  Urgency: critical
+  Urgency: high
   Team: billing
   Action: escalate_to_human
   Sentiment: frustrated
   Issue Type: billing
+  Key Points: Escalating frustration, multiple pending charges, 2-hour deadline
 
 ======================================================================
 Processing Ticket: t2
@@ -144,15 +158,16 @@ Execute the full test suite:
 pytest test_agent.py -v
 ```
 
-**Test Coverage:**
+**Test Coverage (25 tests):**
 - ✅ Tool execution (search KB, check customer, check system status)
 - ✅ JSON structure validation
-- ✅ Required keys present
-- ✅ Enum value validation (urgency, sentiment, issue_type, etc.)
+- ✅ Required keys present (ticket_id, urgency, confidence, sentiment, etc.)
+- ✅ Enum value validation (urgency, sentiment, issue_type, recommended_action, recommended_team)
 - ✅ Confidence score range (0.0-1.0)
-- ✅ Urgency classification for all 3 sample tickets
+- ✅ Urgency classification for all 3 sample tickets (handles multi-message escalation)
 - ✅ Team routing validation
 - ✅ Tool call count (minimum 2 per ticket)
+- ✅ Conversation analysis and escalation pattern detection
 
 **Quick test:**
 ```bash
@@ -189,55 +204,80 @@ Output:
 
 ## 📋 Sample Tickets
 
-The project includes 3 test tickets with expected classifications:
+The project includes 3 test tickets with **multi-message conversation threads** showing escalation patterns:
 
-### Ticket t1: Enterprise Billing Crisis
+### Ticket t1: Free Plan Billing Crisis (4 messages over 3 hours)
 ```json
 {
   "ticket_id": "t1",
-  "customer_id": "cust_ent_123",
-  "subject": "URGENT: Multiple pending charges on enterprise account",
-  "message": "We have been charged 5 times... needs to be resolved within 2 hours..."
+  "customer_id": "cust_free_001",
+  "plan": "Free",
+  "region": "Global",
+  "messages": [
+    {"when": "3 hours ago", "text": "My payment failed when I tried to upgrade..."},
+    {"when": "2 hours ago", "text": "TWO pending charges but still Free plan??"},
+    {"when": "1 hour ago", "text": "THREE charges of $29.99 now. None refunded."},
+    {"when": "just now", "text": "HELLO?? Presentation in 2 hours. Fix NOW or disputing all charges."}
+  ]
 }
 ```
+**Conversation Pattern:** Escalates from polite question → confused → frustrated → angry with deadline pressure
+
 **Expected Classification:**
-- Urgency: **critical** (2-hour deadline, enterprise customer, billing issues)
+- Urgency: **high** or **critical** (multiple billing issues, 2-hour deadline, escalating frustration)
 - Issue Type: **billing**
 - Team: **billing**
-- Sentiment: **frustrated**
+- Sentiment: **frustrated** or **angry**
 - Action: **escalate_to_human**
 
-### Ticket t2: Enterprise Platform Outage
+### Ticket t2: Enterprise Platform Outage in Thai (4 messages over 2 hours)
 ```json
 {
   "ticket_id": "t2",
-  "customer_id": "cust_ent_456",
-  "subject": "Critical: Platform returning 500 errors across all services",
-  "message": "Our entire team is unable to access... client demo this afternoon..."
+  "customer_id": "cust_ent_123",
+  "plan": "Enterprise",
+  "seats": 45,
+  "region": "Asia",
+  "messages": [
+    {"when": "2 hours ago", "text": "ระบบเข้าไม่ได้ครับ ขึ้น error 500"},
+    {"when": "1.5 hours ago", "text": "ลองหลายเครื่องแล้ว... เพื่อนร่วมงานก็เข้าไม่ได้"},
+    {"when": "45 minutes ago", "text": "ลูกค้าโวยเข้ามา มี demo บ่ายนี้ deal อาจจะหลุด"},
+    {"when": "just now", "text": "status.company.com บอก operational แต่ใช้ไม่ได้ region Asia มีปัญหาหรือเปล่า?"}
+  ]
 }
 ```
+**Conversation Pattern:** Technical issue → tested across browsers → business impact (demo today) → questions infrastructure
+
 **Expected Classification:**
-- Urgency: **critical** (enterprise + platform issue + client demo)
+- Urgency: **critical** (enterprise + platform issue + demo today + Asia region degraded)
 - Issue Type: **bug** or **performance**
 - Team: **infrastructure**
-- Sentiment: **angry**
+- Sentiment: **frustrated**
 - Action: **escalate_to_human**
 
-### Ticket t3: Pro Feature Request
+### Ticket t3: Pro Feature Inquiry (4 messages over 2 days)
 ```json
 {
   "ticket_id": "t3",
   "customer_id": "cust_pro_007",
-  "subject": "Question about dark mode feature",
-  "message": "Does your platform support dark mode?... no rush. Thanks!"
+  "plan": "Pro",
+  "region": "USA",
+  "messages": [
+    {"when": "2 days ago", "text": "Does your platform support dark mode?"},
+    {"when": "1 day ago", "text": "I'm on Pro plan but can't find the dark mode toggle."},
+    {"when": "12 hours ago", "text": "Is this feature only available on Enterprise?"},
+    {"when": "just now", "text": "Would love this feature! My team works late nights."}
+  ]
 }
 ```
+**Conversation Pattern:** Polite question → investigating feature → checking plan requirements → enhancement suggestion
+
 **Expected Classification:**
-- Urgency: **low** or **medium** (no urgency, feature question)
+- Urgency: **low** or **medium** (no deadline, polite tone, feature question)
 - Issue Type: **feature_request**
 - Team: **product**
 - Sentiment: **neutral**
-- Action: **auto_respond** or **route_specialist**
+- Action: **route_specialist** or **auto_respond**
 
 ## 🔧 Architecture
 
@@ -246,22 +286,28 @@ The project includes 3 test tickets with expected classifications:
 ```
 1. Load system prompt + ticket details
        ↓
-2. Send to OpenAI with tool definitions
+2. Parse multi-message conversation thread
+   - Join messages chronologically with timestamps
+   - Build full conversation context
        ↓
-3. Model analyzes and requests tool calls
+3. Send to OpenAI with tool definitions
+       ↓
+4. Model analyzes conversation and requests tool calls
    ├─→ check_customer_history(customer_id)
    ├─→ search_knowledge_base(query)
    └─→ check_system_status(region)
        ↓
-4. Execute tools and return results
+5. Execute tools and return results
        ↓
-5. Model processes tool outputs
+6. Model processes tool outputs + conversation escalation
        ↓
-6. Model returns final JSON analysis
+7. Model returns final JSON analysis
        ↓
-7. Parse and validate JSON
+8. Parse and validate JSON
        ↓
-8. Return triage result
+9. Apply safety overrides
+       ↓
+10. Return triage result with metadata
 ```
 
 ### Tool Definitions
@@ -519,8 +565,9 @@ if result["confidence"] < 0.7:
 - **Readable**: Clear variable names, docstrings, type hints
 - **Maintainable**: Modular design, separation of concerns
 - **Extensible**: Easy to add tools, rules, and ticket types
-- **Tested**: 30+ tests covering structure, logic, and edge cases
-- **Production-Ready**: Error handling, logging, environment config
+- **Tested**: 25 tests covering structure, logic, conversation analysis, and edge cases
+- **Production-Ready**: Error handling, logging, environment config, safety overrides
+- **Well-Documented**: README, TOOL_DEFINITIONS.md, PRODUCTION_BRIEF.md with architecture decisions and evaluation strategies
 
 ## 📄 License
 
