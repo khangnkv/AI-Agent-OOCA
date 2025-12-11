@@ -1,0 +1,46 @@
+{
+  "kb_entries": [
+    {
+      "id": "kb-001",
+      "title": "Billing Overview - Understanding Your Charges",
+      "content": "Our billing system charges monthly based on your plan tier. Enterprise customers are billed on the 1st of each month. Pro customers are billed on their signup anniversary. Free plans have no charges. If you see unexpected charges, check your plan upgrade history or contact billing support.",
+      "tags": ["billing", "charges", "payment", "subscription"],
+      "category": "billing"
+    },
+    {
+      "id": "kb-002",
+      "title": "Pending Charges Issue - Multiple Holds",
+      "content": "If you see multiple pending charges on your account, this is usually caused by failed payment attempts that are still showing as 'pending' in your bank. These holds typically clear within 3-5 business days. However, if you have more than 2 pending charges, contact our billing team immediately as this may indicate a payment processing error that needs manual resolution.",
+      "tags": ["billing", "pending", "charges", "payment", "error"],
+      "category": "billing"
+    },
+    {
+      "id": "kb-003",
+      "title": "500 Error Troubleshooting Guide",
+      "content": "A 500 Internal Server Error indicates our platform is experiencing technical difficulties. First, check our status page at status.example.com for known outages. If no incident is reported: 1) Clear your browser cache and cookies, 2) Try accessing from a different browser or device, 3) Wait 5-10 minutes and retry. If the issue persists after these steps, it may be a regional outage - report it to our infrastructure team with your region and timestamp.",
+      "tags": ["500", "error", "platform", "infrastructure", "outage"],
+      "category": "infrastructure"
+    },
+    {
+      "id": "kb-004",
+      "title": "Dark Mode Feature Request",
+      "content": "Dark mode is currently available in beta for Pro and Enterprise users. To enable it: Go to Settings > Appearance > Theme > Select 'Dark'. If you're on a Free plan, dark mode will be available in Q1 2026. For immediate access, consider upgrading to Pro. Note: Dark mode is fully supported on web, iOS, and Android apps.",
+      "tags": ["dark mode", "feature", "appearance", "theme"],
+      "category": "product"
+    },
+    {
+      "id": "kb-005",
+      "title": "Account Access Issues - Login Problems",
+      "content": "If you cannot access your account: 1) Verify you're using the correct email address, 2) Reset your password using 'Forgot Password' link, 3) Check if your account is suspended (you'll receive an email notification), 4) Ensure your organization hasn't revoked your access (Enterprise accounts only). For continued issues, contact support with your customer ID and last successful login date.",
+      "tags": ["access", "login", "password", "authentication"],
+      "category": "access"
+    },
+    {
+      "id": "kb-006",
+      "title": "Subscription Plans and Upgrades",
+      "content": "We offer three plan tiers: Free (basic features, community support), Pro ($29/month, advanced features, email support), Enterprise (custom pricing, dedicated support, SLA guarantees). You can upgrade anytime from your account settings. Enterprise customers should contact sales for custom pricing. Downgrades take effect at the end of your current billing cycle.",
+      "tags": ["subscription", "plans", "upgrade", "pricing"],
+      "category": "billing"
+    }
+  ]
+}
