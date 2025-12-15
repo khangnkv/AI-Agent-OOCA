@@ -1,25 +1,404 @@
-# Support Ticket Triage Agent
+# AI Support Ticket Triage Agent
 
-A production-ready AI agent that automatically triages customer support tickets using OpenAI's GPT-4 with function-calling. The agent intelligently analyzes tickets, calls tools to gather context, classifies urgency and sentiment, and provides routing recommendations.
+## Two-Version Repository Structure
 
-## 🎯 Features
+This repository demonstrates **two distinct implementations** of an AI-powered support ticket triage system:
 
-- **OpenAI Function-Calling**: Uses GPT-4o-mini with proper tool/function calling patterns
-- **Multi-Message Conversation Analysis**: Processes entire conversation threads to detect escalation patterns and urgency changes over time
-- **Smart Tool Usage**: Automatically calls 2-3 tools per ticket (KB search, customer history, system status)
-- **Urgency Classification**: critical/high/medium/low based on business impact, customer tier, deadlines, and conversation escalation
-- **Team Routing**: Routes to billing, infrastructure, product, security, or support teams
-- **Sentiment Analysis**: Detects angry, frustrated, neutral, or happy customer sentiment across conversation history
-- **Safety Overrides**: Enterprise + infrastructure issues automatically escalate to critical
-- **Fully Tested**: 25+ pytest tests validating structure, enums, and golden label classifications
+1. **V1: Batch Processing Agent** ([v1_batch_agent/](v1_batch_agent/))  
+   Original one-shot batch processing implementation for baseline comparison
 
-## 📁 Project Structure
+2. **V2: Interactive Conversational Agent** ([v2_conversational_agent/](v2_conversational_agent/))  
+   New interactive chat-based assistant with conversation memory
+
+Both versions use OpenAI's GPT-4 with function-calling to intelligently triage support tickets, but serve different use cases and interfaces.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Set OpenAI API key
+export OPENAI_API_KEY='your-api-key-here'  # Linux/Mac
+$env:OPENAI_API_KEY='your-api-key-here'    # Windows PowerShell
+```
+
+### Run V1: Batch Agent
+
+```bash
+cd v1_batch_agent
+python agent.py
+```
+
+Processes 3 test tickets from `sample_tickets.json` and generates `triage_results.json`.
+
+### Run V2: Conversational Agent
+
+```bash
+cd v2_conversational_agent
+python chat_agent.py
+```
+
+Launches interactive terminal chat interface. Type naturally and use `exit` to quit.
+
+---
+
+## Comparison Table
+
+| Feature | V1: Batch Agent | V2: Conversational Agent |
+|---------|-----------------|--------------------------|
+| **Interface** | One-shot batch processing | Interactive terminal chat |
+| **Input** | JSON file with tickets | User typing messages |
+| **Output** | Structured JSON results | Natural language responses |
+| **Context** | Single ticket at a time | Full conversation history |
+| **Memory** | None (stateless) | Session-based (stateful) |
+| **Tone** | Analytical, structured | Empathetic, conversational |
+| **System Prompt** | JSON output instructions | Natural language guidance |
+| **Escalation** | Post-analysis recommendation | Real-time proactive escalation |
+| **Use Case** | Bulk processing, reporting | Customer-facing live support |
+| **Entry Point** | `agent.py` | `chat_agent.py` |
+| **Code Structure** | Single-file processor | Modular (core + interface) |
+
+---
+
+## Directory Structure
 
 ```
+/
+├── README.md                          # This file
+├── requirements.txt                   # Shared dependencies
+├── .env                              # OpenAI API key (not in git)
+├── .gitignore                        # Ignore .env, results, etc.
+│
+├── v1_batch_agent/                   # ← Version 1
+│   ├── agent.py                      # Batch processing logic
+│   ├── tools.py                      # Tool implementations
+│   ├── system_prompt.txt             # Batch triage prompt (JSON output)
+│   ├── knowledge_base.json           # Mock KB articles
+│   ├── sample_tickets.json           # 3 test tickets (multi-message)
+│   └── README.md                     # V1 documentation
+│
+└── v2_conversational_agent/          # ← Version 2
+    ├── chat_agent.py                 # Interactive terminal interface
+    ├── agent_core.py                 # Reusable conversation engine
+    ├── tools.py                      # Tool implementations
+    ├── system_prompt.txt             # Conversational prompt (natural language)
+    ├── knowledge_base.json           # Mock KB articles
+    └── README.md                     # V2 documentation
+```
+
+---
+
+## Version Details
+
+### V1: Batch Processing Agent
+
+**Purpose**: Original batch implementation for baseline comparison and evaluation
+
+**Workflow**:
+1. Load tickets from `sample_tickets.json`
+2. Process each ticket through OpenAI with function-calling
+3. Use tools to gather context (customer history, KB, system status)
+4. Generate structured JSON triage analysis
+5. Save results to `triage_results.json`
+
+**Key Characteristics**:
+- ✅ Simple one-time execution
+- ✅ Structured JSON output for downstream systems
+- ✅ Testable with deterministic results
+- ✅ Fast batch processing
+
+**Files**: 280-line `agent.py`, shared tools, JSON data
+
+**Output Example**:
+```json
+{
+  "ticket_id": "t1",
+  "urgency": "critical",
+  "sentiment": "angry",
+  "recommended_team": "billing",
+  "recommended_action": "escalate_to_human",
+  "_metadata": {"tool_calls": 2, "iterations": 2}
+}
+```
+
+[📖 Full V1 Documentation](v1_batch_agent/README.md)
+
+---
+
+### V2: Interactive Conversational Agent
+
+**Purpose**: New interactive chat assistant for real-time customer support
+
+**Workflow**:
+1. User launches interactive session (`python chat_agent.py`)
+2. Configure customer profile (ID, plan, region)
+3. Type messages naturally in terminal
+4. Agent maintains conversation history
+5. Agent proactively uses tools transparently
+6. Agent responds with empathy and natural language
+7. Agent continuously assesses urgency and escalates when needed
+
+**Key Characteristics**:
+- ✅ Natural language interaction
+- ✅ Full conversation memory
+- ✅ Empathetic, customer-facing tone
+- ✅ Real-time proactive escalation
+- ✅ Commands: exit, clear, help, status
+
+**Files**: 260-line `chat_agent.py`, 130-line `agent_core.py`, shared tools
+
+**Example Interaction**:
+```
+You: My platform is returning 500 errors, our client demo starts in 1 hour!
+
+Agent: I'm escalating this to our infrastructure team immediately. I can see 
+you're on our Enterprise plan with 50 seats, and our systems show degraded 
+performance in the Asia-Pacific region right now...
+```
+
+[📖 Full V2 Documentation](v2_conversational_agent/README.md)
+
+---
+
+## Shared Components
+
+Both versions use the same:
+
+### Tools (Function-Calling)
+
+**search_knowledge_base(query: str)**
+- Searches mock knowledge base with weighted keyword matching
+- Tags: 0.5, Title: 0.3, Content: 0.1
+- Returns relevant KB articles
+
+**check_customer_history(customer_id: str)**
+- Returns customer account details
+- Fields: plan, billing_issues, open_tickets, lifetime_spend, account_age_months, seats
+
+**check_system_status(region: str)**
+- Returns system health for region
+- Regions: global, us-east, eu-west, asia-pacific
+- Simulated degraded status for Asia-Pacific
+
+### Knowledge Base
+
+6 mock KB articles covering:
+- Free plan upgrade process (kb-001)
+- Billing charge disputes (kb-002)
+- 500 Internal Server Errors (kb-003)
+- Dark mode feature (kb-004)
+- Export functionality (kb-005)
+- Account security (kb-006)
+
+### Customer Data
+
+4 mock customers:
+- `cust_free_001` - Free plan, 2 billing issues
+- `cust_pro_001` - Pro plan, $1200 spent
+- `cust_enterprise_001` - Enterprise, 50 seats
+- `cust_enterprise_thai` - Enterprise, Asia-Pacific
+
+---
+
+## Dependencies
+
+```
+openai>=1.0.0      # OpenAI API client
+pytest>=7.0.0      # Testing (V1 has test suite)
+python-dotenv>=1.0.0  # Environment variable loading
+```
+
+Install:
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Configuration
+
+Create `.env` file in root:
+```bash
+OPENAI_API_KEY=your-api-key-here
+```
+
+Or set environment variable directly:
+```bash
+export OPENAI_API_KEY='your-api-key-here'  # Linux/Mac
+$env:OPENAI_API_KEY='your-api-key-here'    # Windows
+```
+
+---
+
+## Use Cases
+
+### When to Use V1 (Batch Agent)
+
+- **Testing & Evaluation**: Deterministic results for comparison
+- **Bulk Processing**: Process many tickets at once
+- **Reporting**: Generate structured triage reports
+- **Integration**: Feed results to downstream systems
+- **Performance Benchmarking**: Measure processing speed
+
+### When to Use V2 (Conversational Agent)
+
+- **Customer Support**: Real-time live chat assistance
+- **Multi-Turn Problem Solving**: Complex issues requiring back-and-forth
+- **Empathetic Interaction**: Customer-facing conversations
+- **Contextual Escalation**: Escalate with full conversation history
+- **Building Conversational AI**: Framework for chat-based agents
+
+---
+
+## Testing
+
+### V1 Testing
+
+```bash
+cd v1_batch_agent
+python agent.py
+
+# Expected: Process 3 tickets successfully
+# Output: triage_results.json
+```
+
+Sample tickets include:
+- **t1**: Free plan billing crisis (critical urgency)
+- **t2**: Enterprise 500 errors in Thai (critical urgency)
+- **t3**: Pro plan dark mode inquiry (medium urgency)
+
+### V2 Testing
+
+```bash
+cd v2_conversational_agent
+python chat_agent.py
+
+# Or with verbose mode to see tool calls:
+python chat_agent.py --verbose
+```
+
+Try test scenarios:
+- Enterprise customer with urgent issue → Should escalate
+- Free plan customer with simple question → Helpful response
+- Type "status" → See session info
+- Type "clear" → Reset conversation
+- Type "exit" → End session
+
+---
+
+## Architecture Decisions
+
+### Why Two Versions?
+
+1. **Clear Comparison**: Reviewers can test both approaches side-by-side
+2. **Different Use Cases**: Batch vs interactive serve different needs
+3. **Baseline vs Enhancement**: V1 shows original, V2 shows evolution
+4. **Independent Execution**: Both fully functional standalone
+
+### Why Separate Directories?
+
+1. **Isolation**: No shared mutable state
+2. **Testability**: Each version runs independently
+3. **Clarity**: Clear mental model for reviewers
+4. **Flexibility**: Can deploy versions separately
+
+### Why Duplicate Files?
+
+Files like `tools.py` and `knowledge_base.json` are duplicated because:
+- Each version is **completely standalone**
+- No cross-directory imports needed
+- Easier to deploy independently
+- Prevents accidental coupling
+
+---
+
+## Evolution History
+
+1. **Phase 1**: JavaScript LLM orchestration prototype
+2. **Phase 2**: Python batch triage agent for assignment
+3. **Phase 3**: Multi-message conversation thread support
+4. **Phase 4**: Comprehensive documentation and evaluation
+5. **Phase 5**: Added interactive mode alongside batch
+6. **Phase 6** (Current): Split into two independent versions
+
+---
+
+## Key Technologies
+
+- **OpenAI API**: GPT-4o-mini with function-calling
+- **Python 3.8+**: Modern Python with type hints
+- **Function-Calling**: Tool execution via OpenAI function-calling
+- **JSON Schema**: Structured tool definitions
+- **Terminal UI**: Interactive command-line interface
+
+---
+
+## Repository Purpose
+
+This repository demonstrates:
+
+✅ **Function-Calling Mastery**: Effective use of OpenAI tools  
+✅ **Two Paradigms**: Batch processing vs conversational AI  
+✅ **Production-Ready Code**: Error handling, logging, documentation  
+✅ **Clear Evolution**: From simple batch → sophisticated chat  
+✅ **Comparison Framework**: Side-by-side evaluation capability  
+
+---
+
+## Getting Help
+
+### V1 Issues
+- Check [v1_batch_agent/README.md](v1_batch_agent/README.md)
+- Verify `sample_tickets.json` exists
+- Check API key in `.env`
+
+### V2 Issues
+- Check [v2_conversational_agent/README.md](v2_conversational_agent/README.md)
+- Try verbose mode: `python chat_agent.py --verbose`
+- Type `help` during session
+
+### General Issues
+- Verify Python 3.8+: `python --version`
+- Verify dependencies: `pip list | grep openai`
+- Check API key: `echo $OPENAI_API_KEY`
+
+---
+
+## License
+
+MIT License - See individual version directories for details
+
+---
+
+## Contact
+
+For questions about this implementation, consult the README files in each version directory or review the system prompts for behavioral details.
+
+**V1**: [v1_batch_agent/README.md](v1_batch_agent/README.md)  
+**V2**: [v2_conversational_agent/README.md](v2_conversational_agent/README.md)
+
+---
+
+**Repository Status**: ✅ Two-version structure complete  
+**V1 Status**: ✅ Batch processing (baseline)  
+**V2 Status**: ✅ Interactive conversational (enhancement)
+
+---
+
+## 📁 Old Structure (Archived)
+
+For historical context, the previous single-directory structure included:
 AI Agent OOCA/
-├── agent.py                 # Main orchestration engine with OpenAI function-calling
+├── agent.py                 # Batch triage engine (processes sample_tickets.json)
+├── chat_agent.py            # 🆕 Interactive chat mode (terminal-based conversational UI)
 ├── tools.py                 # Tool implementations (KB search, customer history, system status)
-├── system_prompt.txt        # Detailed system prompt with conversation analysis rules
+├── system_prompt.txt        # System prompt for batch triage mode
+├── system_prompt_chat.txt   # 🆕 System prompt for interactive chat mode
 ├── knowledge_base.json      # Mock KB data (6 articles)
 ├── sample_tickets.json      # 3 test tickets with multi-message conversations
 ├── requirements.txt         # Python dependencies
@@ -78,13 +457,20 @@ AI Agent OOCA/
 
 ## 💻 Usage
 
-### Run the Agent
+### Mode 1: Batch Triage Mode
 
-Process all 3 sample tickets:
+Process all sample tickets from JSON file:
 
 ```bash
 python agent.py
 ```
+
+**What it does:**
+- Loads tickets from `sample_tickets.json`
+- Processes each ticket through the triage system
+- Calls tools to gather context
+- Generates structured triage reports
+- Saves results to `triage_results.json`
 
 **Expected Output:**
 ```
@@ -150,96 +536,58 @@ Total tickets processed: 3
 Successful: 3
 ```
 
-### Run Tests
+---
 
-Execute the full test suite:
+### Mode 2: Interactive Chat Mode 🆕
 
-```bash
-pytest test_agent.py -v
-```
-
-**Test Coverage (25 tests):**
-- ✅ Tool execution (search KB, check customer, check system status)
-- ✅ JSON structure validation
-- ✅ Required keys present (ticket_id, urgency, confidence, sentiment, etc.)
-- ✅ Enum value validation (urgency, sentiment, issue_type, recommended_action, recommended_team)
-- ✅ Confidence score range (0.0-1.0)
-- ✅ Urgency classification for all 3 sample tickets (handles multi-message escalation)
-- ✅ Team routing validation
-- ✅ Tool call count (minimum 2 per ticket)
-- ✅ Conversation analysis and escalation pattern detection
-
-**Quick test:**
-```bash
-pytest test_agent.py -v -k "test_ticket_t1"
-```
-
-### Test Individual Tools
-
-Test tools without API calls:
+Start a conversational support session:
 
 ```bash
-python tools.py
+python chat_agent.py
 ```
 
-Output:
+**What it does:**
+- Launches an interactive terminal-based chat interface
+- Maintains conversation context across multiple turns
+- Uses the same tools (KB search, customer history, system status)
+- Provides natural language responses
+- Allows continuous conversation until you type `exit`
+
+**Example Session:**
+
 ```
-=== Testing Tools ===
+======================================================================
+  SUPPORT CHAT ASSISTANT
+======================================================================
 
-1. Search Knowledge Base:
-   Query: 'pending charges billing'
-   - kb-002: Pending Charges Issue (score: 1.0)
-   - kb-001: Billing Overview (score: 0.5)
+Welcome! I'm your AI support assistant.
+I can help you with:
+  • Technical issues and errors
+  • Billing and account questions
+  • Feature requests and product questions
+  • General support inquiries
 
-2. Check Customer History:
-   Customer: cust_ent_123, Plan: enterprise, Issues: ['multiple_pending_charges', ...]
+I have access to:
+  ✓ Knowledge base with solutions
+  ✓ Customer account information
+  ✓ Real-time system status
 
-3. Check System Status - Asia:
-   Region: Asia, Status: degraded
-   Incident: High latency and intermittent 500 errors detected
+Type 'exit' or 'quit' to end the conversation.
+Type 'clear' to start a new conversation.
+Type 'help' for more options.
+======================================================================
 
-4. Check System Status - Europe:
-   Region: Europe, Status: operational
-```
+Session Setup (press Enter to use defaults)
+----------------------------------------------------------------------
+Customer ID [demo_user_001]: cust_pro_007
+Plan (Free/Pro/Enterprise) [Free]: Pro
+Region (Global/USA/Europe/Asia) [Global]: USA
 
-## 📋 Sample Tickets
+✓ Session created for cust_pro_007 (Pro plan, USA region)
 
-The project includes 3 test tickets with **multi-message conversation threads** showing escalation patterns:
+You can start chatting now!
 
-### Ticket t1: Free Plan Billing Crisis (4 messages over 3 hours)
-```json
-{
-  "ticket_id": "t1",
-  "customer_id": "cust_free_001",
-  "plan": "Free",
-  "region": "Global",
-  "messages": [
-    {"when": "3 hours ago", "text": "My payment failed when I tried to upgrade..."},
-    {"when": "2 hours ago", "text": "TWO pending charges but still Free plan??"},
-    {"when": "1 hour ago", "text": "THREE charges of $29.99 now. None refunded."},
-    {"when": "just now", "text": "HELLO?? Presentation in 2 hours. Fix NOW or disputing all charges."}
-  ]
-}
-```
-**Conversation Pattern:** Escalates from polite question → confused → frustrated → angry with deadline pressure
-
-**Expected Classification:**
-- Urgency: **high** or **critical** (multiple billing issues, 2-hour deadline, escalating frustration)
-- Issue Type: **billing**
-- Team: **billing**
-- Sentiment: **frustrated** or **angry**
-- Action: **escalate_to_human**
-
-### Ticket t2: Enterprise Platform Outage in Thai (4 messages over 2 hours)
-```json
-{
-  "ticket_id": "t2",
-  "customer_id": "cust_ent_123",
-  "plan": "Enterprise",
-  "seats": 45,
-  "region": "Asia",
-  "messages": [
-    {"when": "2 hours ago", "text": "ระบบเข้าไม่ได้ครับ ขึ้น error 500"},
+You: Hi, I'm having trouble accessing my dashboard. It keeps showing error 500.
     {"when": "1.5 hours ago", "text": "ลองหลายเครื่องแล้ว... เพื่อนร่วมงานก็เข้าไม่ได้"},
     {"when": "45 minutes ago", "text": "ลูกค้าโวยเข้ามา มี demo บ่ายนี้ deal อาจจะหลุด"},
     {"when": "just now", "text": "status.company.com บอก operational แต่ใช้ไม่ได้ region Asia มีปัญหาหรือเปล่า?"}

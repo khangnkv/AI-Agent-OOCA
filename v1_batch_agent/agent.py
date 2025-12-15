@@ -1,6 +1,7 @@
 """
-Support Ticket Triage Agent
-Uses OpenAI's Chat Completions API with function-calling to analyze support tickets.
+V1: Support Ticket Triage Agent (Batch Mode)
+Original one-time batch processing implementation.
+Processes tickets from sample_tickets.json and generates structured JSON output.
 """
 
 import os
@@ -20,13 +21,13 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 def load_system_prompt() -> str:
     """Load the system prompt from file."""
-    with open("system_prompt.txt", "r") as f:
+    with open("system_prompt.txt", "r", encoding="utf-8") as f:
         return f.read()
 
 
 def load_sample_tickets() -> List[Dict[str, Any]]:
     """Load sample tickets from JSON file."""
-    with open("sample_tickets.json", "r") as f:
+    with open("sample_tickets.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     return data["tickets"]
 
@@ -59,7 +60,7 @@ def triage_ticket(ticket: Dict[str, Any], verbose: bool = True) -> Dict[str, Any
     Triage a support ticket using OpenAI's function-calling API.
     
     Args:
-        ticket: Ticket dict with ticket_id, customer_id, product, subject, message, region
+        ticket: Ticket dict with ticket_id, customer_id, plan, messages, region
         verbose: Whether to print progress information
         
     Returns:
@@ -113,7 +114,7 @@ Use the available tools to gather context, then provide your triage analysis."""
             print(f"\n[Iteration {iteration + 1}] Calling OpenAI API...")
         
         response = client.chat.completions.create(
-            model="gpt-4o-mini",  # Using gpt-4o-mini as specified
+            model="gpt-4o-mini",
             messages=messages,
             tools=TOOL_DEFINITIONS,
             tool_choice="auto"
@@ -215,7 +216,7 @@ def process_all_tickets(verbose: bool = True) -> List[Dict[str, Any]]:
     results = []
     
     print(f"\n{'#'*70}")
-    print(f"# Support Ticket Triage Agent")
+    print(f"# V1: Batch Ticket Triage Agent")
     print(f"# Processing {len(tickets)} tickets")
     print(f"{'#'*70}")
     
